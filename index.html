@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Drink Genie 🍸</title>
+
+<style>
+/* ---------------- BODY ---------------- */
+body {
+  background: radial-gradient(circle at center, #c38cd9 0%, #70193D 100%);
+  color:white;
+  font-family:system-ui;
+  padding:30px;
+  overflow-x:hidden;
+}
+
+.container {
+  max-width:950px;
+  margin:auto;
+  text-align:center;
+  position:relative;
+  z-index:2;
+}
+
+/* ---------------- ALL BOXES ---------------- */
+input, select, input[type="range"] {
+  width:100%; 
+  padding:14px; 
+  margin:10px 0; 
+  border-radius:16px; 
+  border:none;
+  background:#b68dd3; /* lighter mulberry */
+  color:white;
+  font-size:1rem;
+}
+
+/* placeholder text */
+input::placeholder, select::placeholder {
+  color: rgba(255,255,255,0.7);
+}
+
+/* slider specific styling */
+input[type="range"] {
+  -webkit-appearance:none;
+  height:10px;
+  background:#b68dd3;
+  outline:none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  appearance:none;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:#7b2cbf;
+  cursor:pointer;
+  border:2px solid white;
+  margin-top:-7px;
+}
+input[type="range"]::-moz-range-thumb {
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  background:#7b2cbf;
+  cursor:pointer;
+  border:2px solid white;
+}
+
+/* ---------------- BUTTONS ---------------- */
+button {
+  background:#3c096c; 
+  color:white; 
+  border:none; 
+  padding:14px 28px;
+  margin:10px; 
+  border-radius:999px; 
+  cursor:pointer; 
+  font-size:1rem;
+  transition:0.2s;
+}
+button:hover { background:#7b2cbf; transform:scale(1.04); }
+
+.results {
+  background:#3c096c;
+  padding:22px;
+  border-radius:22px;
+  margin-top:25px;
+  text-align:left;
+  position:relative;
+  z-index:2;
+}
+
+.drink, .game-item {
+  padding:16px 0; border-bottom:1px solid rgba(255,255,255,0.25);
+  opacity:0; transform: translateY(20px);
+  animation:fadeUp 0.5s forwards;
+}
+
+.badge {
+  display:inline-block; padding:5px 14px; border-radius:999px;
+  font-size:0.8rem; margin-bottom:6px;
+}
+.make { background:#9d4edd; }
+.close { background:#7b2cbf; }
+.none { background:#240046; }
+
+ul { margin-left:18px; }
+
+@keyframes fadeUp { to { opacity:1; transform: translateY(0); } }
+
+.sip::before {
+  content:"🥤"; display:inline-block; margin-right:6px;
+  animation:sipAnim 1s infinite alternate;
+}
+@keyframes sipAnim { 0% { transform:translateY(0);} 100% { transform:translateY(-6px);} }
+
+/* ---------------- PARTY MODE ---------------- */
+.party-bg {
+  position:fixed;
+  top:0; left:0; width:100%; height:100%; z-index:1;
+  pointer-events:none;
+  overflow:hidden;
+}
+
+.confetti {
+  position:absolute; width:12px; height:12px; border-radius:50%;
+  opacity:0.7;
+  animation:fall linear infinite;
+}
+
+@keyframes fall {
+  0% { transform:translateY(-20px) rotate(0deg); opacity:1; }
+  100% { transform:translateY(110vh) rotate(360deg); opacity:0; }
+}
+</style>
+</head>
+<body>
+<div class="party-bg" id="partyBg"></div>
+
+<div class="container">
+<h1>🍸 Drink Genie</h1>
+
+<input id="ingredients" placeholder="Enter ingredients (comma separated)" />
+<label>Strength: <span id="strengthValue">3</span>/5</label>
+<input type="range" min="1" max="5" value="3" id="strength">
+
+<button onclick="getDrinks()">🍹 Get Drinks</button>
+
+<div class="results" id="results"></div>
+
+<h2>🎲 Games</h2>
+<button onclick="getGame()">🍻 Drinking Game</button>
+<button onclick="getTruth()">😈 Truth</button>
+<button onclick="getDare()">🔥 Dare</button>
+
+<div class="results" id="gameResult"></div>
+</div>
+
+<script>
+/* ---------------- PARTY ANIMATION ---------------- */
+function startParty() {
+  const partyBg = document.getElementById("partyBg");
+  for(let i=0;i<60;i++){
+    const conf = document.createElement("div");
+    conf.classList.add("confetti");
+    conf.style.background = `hsl(${Math.random()*360},100%,70%)`;
+    conf.style.left = `${Math.random()*100}vw`;
+    conf.style.animationDuration = `${2+Math.random()*3}s`;
+    conf.style.width = conf.style.height = `${5+Math.random()*8}px`;
+    partyBg.appendChild(conf);
+  }
+}
+startParty();
+
+/* ---------------- LOCAL (DIVE BAR + CLASSICS) ---------------- */
+const localDrinks = [
+  {strDrink:"Vodka Soda", strInstructions:"Pour vodka over ice, top with soda water.", strIngredient1:"vodka",strMeasure1:"2 oz",strIngredient2:"soda water",strMeasure2:"4 oz"},
+  {strDrink:"Vodka Cran", strInstructions:"Pour vodka over ice, top with cranberry juice.", strIngredient1:"vodka",strMeasure1:"2 oz",strIngredient2:"cranberry juice",strMeasure2:"4 oz"},
+  {strDrink:"Rum & Coke", strInstructions:"Pour rum over ice, top with coke.", strIngredient1:"rum",strMeasure1:"2 oz",strIngredient2:"cola",strMeasure2:"4 oz"},
+  {strDrink:"Gin & Tonic", strInstructions:"Pour gin over ice, top with tonic.", strIngredient1:"gin",strMeasure1:"2 oz",strIngredient2:"tonic water",strMeasure2:"4 oz"},
+  {strDrink:"Tequila Shot", strInstructions:"Pour tequila into shot glass and enjoy.", strIngredient1:"tequila",strMeasure1:"1.5 oz"},
+  {strDrink:"Whiskey on the Rocks", strInstructions:"Pour whiskey over ice.", strIngredient1:"whiskey",strMeasure1:"2 oz"},
+  {strDrink:"Moscow Mule", strInstructions:"Pour vodka, lime juice, top with ginger beer.", strIngredient1:"vodka",strMeasure1:"2 oz",strIngredient2:"lime juice",strMeasure2:"0.5 oz",strIngredient3:"ginger beer",strMeasure3:"4 oz"},
+  {strDrink:"Jack & Coke", strInstructions:"Pour whiskey over ice, top with coke.",strIngredient1:"whiskey",strMeasure1:"2 oz",strIngredient2:"cola",strMeasure2:"4 oz"}
+];
+
+/* ---------------- FETCH MULTIPLE API RESULTS ---------------- */
+async function fetchAPIByIngredient(ing) {
+  try { 
+    const res = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(ing)}`);
+    const data = await res.json(); 
+    return data.drinks || []; 
+  } catch { return []; }
+}
+async function getAlembicDetails(id) {
+  try { 
+    const res = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${id}`);
+    const data = await res.json(); 
+    return data.drinks ? data.drinks[0] : null; 
+  } catch { return null; }
+}
+
+/* ---------------- MAIN DRINK LOGIC ---------------- */
+async function getDrinks() {
+  const rawInput = ingredients.value.toLowerCase();
+  const userIngredients = rawInput.split(",").map(i=>i.trim()).filter(Boolean).slice(0,5);
+  const results = document.getElementById("results"); 
+  results.innerHTML="🍸 Gathering drinks...";
+
+  let apiList = [];
+  for(let ing of userIngredients) { 
+    const list = await fetchAPIByIngredient(ing); 
+    if(list.length) apiList.push(...list); 
+  }
+
+  const unique = {}; 
+  apiList.forEach(d=>unique[d.idDrink]=d); 
+  const uniqueList = Object.values(unique);
+  const detailed = [];
+
+  for(let i=0;i<Math.min(uniqueList.length,12);i++){ 
+    const detail = await getAlembicDetails(uniqueList[i].idDrink); 
+    if(detail) detailed.push(detail); 
+  }
+
+  // always include local drinks
+  const allDrinks = [...detailed, ...localDrinks];
+
+  const evaluated = allDrinks.map(d=>{
+    const ingredientsList=[]; 
+    let have=0,total=0;
+    for(let i=1;i<=15;i++){ 
+      const ing=d[`strIngredient${i}`]; 
+      const amt=d[`strMeasure${i}`]||""; 
+      if(ing){total++; 
+        if(userIngredients.some(u=>u.toLowerCase()===ing.toLowerCase())) have++; 
+        ingredientsList.push(`${amt} ${ing}`); 
+      } 
+    }
+    const percent = total ? Math.round((have/total)*100) : 0;
+    return {...d, percent, ingredientsList};
+  });
+
+  evaluated.sort((a,b)=>b.percent - a.percent);
+
+  results.innerHTML = evaluated.length ? evaluated.map(d=>`
+    <div class="drink sip">
+      <span class="badge ${d.percent===100?"make":d.percent>0?"close":"none"}">${d.percent}% match</span><br>
+      <strong>${d.strDrink}</strong><br>
+      <em>Ingredients:</em>
+      <ul>${d.ingredientsList.map(i=>`<li>${i}</li>`).join("")}</ul>
+      <em>Instructions:</em><br>${d.strInstructions||"N/A"}
+    </div>`).join("") : "<em>No drinks found, try different ingredients!</em>";
+}
+
+/* ---------------- DRINKING GAME ---------------- */
+const drinkingGames=["Everyone drinks once.","Never Have I Ever — 3 rounds.","Kings Cup: next king pours.","Truth or Drink.","Flip Cup — losers drink.","Waterfall until the person to your right stops.","Choose a category — first mistake drinks twice.","Ride the Bus (3 cards).","Power Hour: sip every minute for 10 minutes.","Social: everyone drinks together."];
+function getGame(){gameResult.innerHTML="<strong>🎲 Drinking Game:</strong><br>"+drinkingGames[Math.floor(Math.random()*drinkingGames.length)];}
+
+/* ---------------- TRUTH / DARE ---------------- */
+async function getTruth(){try{const r=await fetch("https://api.truthordarebot.xyz/v1/truth"); const j=await r.json(); gameResult.innerHTML="😈 <strong>Truth:</strong><br>"+j.question;}catch{gameResult.innerHTML="😈 <strong>Truth:</strong><br>Who here pours the strongest drinks?";}}
+async function getDare(){try{const r=await fetch("https://api.truthordarebot.xyz/v1/dare"); const j=await r.json(); gameResult.innerHTML="🔥 <strong>Dare:</strong><br>"+j.question;}catch{gameResult.innerHTML="🔥 <strong>Dare:</strong><br>Take 3 sips right now.";}}
+
+/* ---------------- SLIDER ---------------- */
+const strengthInput=document.getElementById("strength"); 
+strengthInput.oninput=()=>strengthValue.innerText=strengthInput.value;
+</script>
+</body>
+</html>
